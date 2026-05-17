@@ -92,7 +92,38 @@ npm run check      # 类型与内容检查(应 0 errors)
 
 ---
 
-## 6. 进阶:加一种全新的展示类型(需要改代码)
+## 6. 日常更新(改内容后上线)
+
+> 一句话:**改内容文件 → push 到 `main` → 自动重新部署 → 网页更新**。不用懂前端、不用碰 `.astro` 代码。
+
+改了下面任意"内容文件"之后:
+
+- `src/content/resume/en.md` / `zh.md`(简历文字)
+- `public/resume/resume-en.pdf` / `resume-zh.pdf`(简历 PDF)
+- `src/content/demos/*.md`(算法描述)
+- `public/demos/<slug>/` 下的音频 / `events.json`
+
+执行:
+
+```bash
+npm run dev        # (建议)本地先看一眼,确认没问题
+git add -A
+git commit -m "更新简历"
+git push           # 推到 main
+```
+
+push 到 `main` 后,`.github/workflows/deploy.yml` **自动触发**:重新构建并部署到 GitHub Pages。约 1–2 分钟后刷新 https://berskii.github.io/yyu/ 即可看到更新(必要时强制刷新 / 等浏览器缓存过期)。
+
+注意:
+
+1. **前提**:第 5 节"Pages 源设为 GitHub Actions"只需成功配置一次,之后每次 push 都自动生效。
+2. **只有推 `main` 分支**才会触发部署;其它分支 push 不影响线上。
+3. **进度与成败**:在 `https://github.com/Berskii/yyu` 的 **Actions** 标签页查看;构建失败时线上保持上一个成功版本不变。
+4. 建议先 `npm run dev` 本地预览再 push,避免把排版错误推上线。
+
+---
+
+## 7. 进阶:加一种全新的展示类型(需要改代码)
 
 仅当某算法的效果**既不是**“处理前/后音频对比”**也不是**“检测结果+时间点”时才需要。改动收敛在 3 处:
 
