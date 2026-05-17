@@ -1,0 +1,1 @@
+{ "durationSec": 3.0, "events": [ { "label": "lights on", "startSec": 1.10, "endSec": 1.78, "score": 0.96, "type": "command" } ] }

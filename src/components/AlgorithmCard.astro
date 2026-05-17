@@ -1,0 +1,54 @@
+---
+// 算法卡片(索引页用)。纯服务端,无 JS。
+import type { CollectionEntry } from 'astro:content';
+import { getLangFromUrl, useTranslations, localizePath } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  entry: CollectionEntry<'demos'>;
+}
+const { entry } = Astro.props;
+const lang: Lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const d = entry.data;
+const href = localizePath(`/algorithms/${d.slug}`, lang);
+const badge = d.categoryLabel ? d.categoryLabel[lang] : d.category;
+---
+
+<a class="card" href={href}>
+  <span class="badge">{badge}</span>
+  <h3>{d.name}</h3>
+  <p>{d.tagline}</p>
+  <span class="more">{t('algorithms.viewDetail')} →</span>
+</a>
+
+<style>
+  .card {
+    display: block;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    background: #fff;
+    color: var(--text);
+    transition: box-shadow 0.15s, transform 0.1s;
+  }
+  .card:hover {
+    text-decoration: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    transform: translateY(-2px);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+  }
+  h3 { margin: 0.6rem 0 0.3rem; font-size: 1.1rem; }
+  p { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.9rem; }
+  .more { font-size: 0.85rem; color: var(--accent); }
+</style>

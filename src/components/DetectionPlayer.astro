@@ -1,0 +1,148 @@
+---
+// 检测结果展示:音频 + 事件时间轴。渐进增强:
+//  - 无 JS:音频可播,并显示构建时读出的事件静态列表(兜底)。
+//  - 有 JS:进度条上渲染事件标记,点击 seek,播放时高亮当前事件。
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { useTranslations, getLangFromUrl } from '../i18n/utils';
+import { DetectionEventsSchema, type DetectionSample } from '../lib/demoSource';
+
+interface Props {
+  samples: DetectionSample[];
+}
+const { samples } = Astro.props;
+const t = useTranslations(getLangFromUrl(Astro.url));
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// 构建时读出事件,供无 JS 兜底列表(失败则交给客户端 fetch)
+async function readEvents(detectionsUrl: string) {
+  try {
+    const rel = detectionsUrl.startsWith(base)
+      ? detectionsUrl.slice(base.length)
+      : detectionsUrl;
+    const fsPath = path.join(process.cwd(), 'public', rel);
+    const raw = JSON.parse(await readFile(fsPath, 'utf-8'));
+    return DetectionEventsSchema.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+const prepared = await Promise.all(
+  samples.map(async (s) => ({ sample: s, events: await readEvents(s.detectionsUrl) })),
+);
+---
+
+<div class="dp">
+  {
+    prepared.map(({ sample, events }) => (
+      <figure class="sample">
+        <figcaption>{sample.label}</figcaption>
+        <audio
+          controls
+          preload="metadata"
+          src={sample.audioUrl}
+          data-detections={sample.detectionsUrl}
+          data-duration={events?.durationSec ?? ''}
+        />
+        <div class="timeline" aria-hidden="true">
+          {events?.events.map((e) => (
+            <span
+              class="marker"
+              data-start={e.startSec}
+              data-end={e.endSec}
+              style={`left:${events.durationSec ? (e.startSec / events.durationSec) * 100 : 0}%;width:${events.durationSec ? ((e.endSec - e.startSec) / events.durationSec) * 100 : 0}%`}
+              title={`${e.label} (${e.startSec.toFixed(2)}s)`}
+            />
+          ))}
+        </div>
+        <div class="events">
+          <div class="events-label">{t('demo.events')}</div>
+          <ul>
+            {(events?.events ?? []).map((e) => (
+              <li data-start={e.startSec} data-end={e.endSec}>
+                <button class="evt btn btn--secondary" type="button" data-seek={e.startSec}>
+                  ▶ {e.startSec.toFixed(2)}s
+                </button>
+                <span class="evt-label">{e.label}</span>
+                {typeof e.score === 'number' && (
+                  <span class="evt-score">{(e.score * 100).toFixed(0)}%</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {!events && <p class="hint">{t('demo.noJsHint')}</p>}
+        </div>
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  // 客户端增强:点击事件 seek;播放时高亮当前事件;若构建时没读到事件则 fetch 补。
+  document.querySelectorAll<HTMLElement>('.dp .sample').forEach((sample) => {
+    const audio = sample.querySelector<HTMLAudioElement>('audio')!;
+
+    sample.querySelectorAll<HTMLButtonElement>('.evt').forEach((b) => {
+      b.addEventListener('click', () => {
+        const at = Number(b.dataset.seek);
+        if (!Number.isNaN(at)) {
+          audio.currentTime = at;
+          void audio.play();
+        }
+      });
+    });
+
+    const items = Array.from(sample.querySelectorAll<HTMLLIElement>('.events li'));
+    audio.addEventListener('timeupdate', () => {
+      const tNow = audio.currentTime;
+      items.forEach((li) => {
+        const start = Number(li.dataset.start);
+        const end = Number(li.dataset.end ?? start + 0.5);
+        li.classList.toggle('active', tNow >= start && tNow <= end + 0.4);
+      });
+    });
+  });
+</script>
+
+<style>
+  .sample { margin: 0 0 1.75rem; }
+  figcaption { font-weight: 600; margin-bottom: 0.5rem; }
+  audio { width: 100%; }
+  .timeline {
+    position: relative;
+    height: 10px;
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin: 0.5rem 0;
+    overflow: hidden;
+  }
+  .marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    min-width: 3px;
+    background: var(--accent);
+    opacity: 0.65;
+  }
+  .events-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0.5rem 0 0.3rem;
+  }
+  .events ul { list-style: none; padding: 0; margin: 0; }
+  .events li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+  }
+  .events li.active { color: var(--accent); font-weight: 600; }
+  .evt { padding: 0.2rem 0.6rem; font-size: 0.8rem; }
+  .evt-score { color: var(--muted); font-size: 0.8rem; }
+  .hint { color: var(--muted); font-size: 0.85rem; }
+</style>

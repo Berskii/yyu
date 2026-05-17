@@ -1,0 +1,25 @@
+---
+// 演示分发器:按归一化结果的 type 渲染对应展示组件。纯分发,无业务逻辑。
+//
+// 扩展点(加一种全新展示类型时,只改这 3 处):
+//   1. src/content.config.ts 的 demo 可辨识联合加一个 demoType 分支
+//   2. 新增一个展示组件(仿 AudioCompare / DetectionPlayer)
+//   3. 在下方 switch 注册该 type
+import type { CollectionEntry } from 'astro:content';
+import { getDemoResult } from '../lib/demoSource';
+import AudioCompare from './AudioCompare.astro';
+import DetectionPlayer from './DetectionPlayer.astro';
+
+interface Props {
+  entry: CollectionEntry<'demos'>;
+}
+const { entry } = Astro.props;
+const result = await getDemoResult(entry);
+---
+
+{
+  result.type === 'audio-comparison' && (
+    <AudioCompare samples={result.samples} showWaveform={result.showWaveform} />
+  )
+}
+{result.type === 'detection-result' && <DetectionPlayer samples={result.samples} />}

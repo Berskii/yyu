@@ -1,0 +1,1 @@
+{ "durationSec": 3.0, "events": [ { "label": "hey assistant", "startSec": 0.85, "endSec": 1.52, "score": 0.98, "type": "wakeword" } ] }

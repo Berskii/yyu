@@ -1,0 +1,33 @@
+---
+// 全站骨架:左边栏 + 右内容两栏。所有页面套用。
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+import { getLangFromUrl } from '../i18n/utils';
+import { withBase } from '../lib/withBase';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+  </head>
+  <body>
+    <div class="layout">
+      <Sidebar />
+      <main class="content">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

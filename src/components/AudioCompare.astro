@@ -1,0 +1,108 @@
+---
+// 处理前/后音频对比。渐进增强:
+//  - 无 JS:两个原生 <audio>(处理前/处理后)可正常播放。
+//  - 有 JS:A/B 一键切换(保持播放进度)+ 可选波形。
+import { useTranslations, getLangFromUrl } from '../i18n/utils';
+import type { AudioComparisonSample } from '../lib/demoSource';
+
+interface Props {
+  samples: AudioComparisonSample[];
+  showWaveform: boolean;
+}
+const { samples, showWaveform } = Astro.props;
+const t = useTranslations(getLangFromUrl(Astro.url));
+---
+
+<div class="ac" data-waveform={showWaveform ? '1' : '0'}>
+  {
+    samples.map((s) => (
+      <figure class="sample">
+        <figcaption>{s.label}</figcaption>
+        <div class="tracks">
+          <div class="track" data-role="before">
+            <span class="tag">{t('demo.before')}</span>
+            <div class="wave"></div>
+            <audio controls preload="metadata" src={s.inputUrl} />
+          </div>
+          <div class="track" data-role="after">
+            <span class="tag">{t('demo.after')}</span>
+            <div class="wave"></div>
+            <audio controls preload="metadata" src={s.outputUrl} />
+          </div>
+        </div>
+        <button class="btn btn--secondary ab" type="button" hidden>
+          {t('demo.toggleAB')}
+        </button>
+        {s.note && <p class="note">{s.note}</p>}
+      </figure>
+    ))
+  }
+</div>
+
+<script>
+  import { mountWaveform } from './demo/waveform';
+
+  const accent =
+    getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() ||
+    '#C2683B';
+
+  document.querySelectorAll<HTMLElement>('.ac').forEach((root) => {
+    const wantWave = root.dataset.waveform === '1';
+
+    root.querySelectorAll<HTMLElement>('.sample').forEach((sample) => {
+      const before = sample.querySelector<HTMLAudioElement>('[data-role="before"] audio')!;
+      const after = sample.querySelector<HTMLAudioElement>('[data-role="after"] audio')!;
+      const btn = sample.querySelector<HTMLButtonElement>('.ab')!;
+
+      // A/B 切换:暂停一个,在相同进度播放另一个
+      btn.hidden = false;
+      let showingAfter = false;
+      btn.addEventListener('click', () => {
+        const from = showingAfter ? after : before;
+        const to = showingAfter ? before : after;
+        const at = from.currentTime;
+        from.pause();
+        to.currentTime = Math.min(at, to.duration || at);
+        void to.play();
+        showingAfter = !showingAfter;
+        sample.dataset.active = showingAfter ? 'after' : 'before';
+      });
+
+      if (wantWave) {
+        const beforeWave = sample.querySelector<HTMLElement>('[data-role="before"] .wave')!;
+        const afterWave = sample.querySelector<HTMLElement>('[data-role="after"] .wave')!;
+        void mountWaveform(beforeWave, before, accent);
+        void mountWaveform(afterWave, after, accent);
+      }
+    });
+  });
+</script>
+
+<style>
+  .sample { margin: 0 0 1.75rem; }
+  figcaption { font-weight: 600; margin-bottom: 0.5rem; }
+  .tracks { display: grid; gap: 0.75rem; }
+  .track {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    background: #fff;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.4rem;
+  }
+  .sample[data-active='before'] [data-role='before'],
+  .sample[data-active='after'] [data-role='after'] {
+    border-color: var(--accent);
+  }
+  .wave { min-height: 0; }
+  .wave:empty { display: none; }
+  audio { width: 100%; margin-top: 0.4rem; }
+  .ab { margin-top: 0.75rem; }
+  .note { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0 0; }
+</style>

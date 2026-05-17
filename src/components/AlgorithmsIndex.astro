@@ -1,0 +1,60 @@
+---
+// 算法索引主体:按 category 自动分组(新分类自动成组,无需登记)。
+import { getCollection } from 'astro:content';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+import AlgorithmCard from './AlgorithmCard.astro';
+
+const lang: Lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+
+const all = (await getCollection('demos'))
+  .filter((e) => e.data.lang === lang)
+  .sort((a, b) => a.data.order - b.data.order);
+
+// 按 category 分组,保持出现顺序
+const groups = new Map<string, typeof all>();
+for (const e of all) {
+  const key = e.data.category;
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key)!.push(e);
+}
+function groupLabel(entries: typeof all): string {
+  const cl = entries[0]?.data.categoryLabel;
+  return cl ? cl[lang] : entries[0]!.data.category;
+}
+---
+
+<section>
+  <h1>{t('algorithms.title')}</h1>
+  <p class="intro">{t('algorithms.intro')}</p>
+
+  {
+    [...groups.values()].map((entries) => (
+      <div class="group">
+        <h2>{groupLabel(entries)}</h2>
+        <div class="grid">
+          {entries.map((entry) => (
+            <AlgorithmCard entry={entry} />
+          ))}
+        </div>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  h1 { font-size: 1.8rem; margin-bottom: 0.25rem; }
+  .intro { color: var(--muted); margin-top: 0; }
+  .group { margin-top: 1.75rem; }
+  .group h2 {
+    font-size: 1.1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3rem;
+  }
+  .grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+</style>

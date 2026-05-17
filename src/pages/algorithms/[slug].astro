@@ -1,0 +1,19 @@
+---
+// EN 算法详情(/algorithms/<slug>)。按 lang 过滤,每个 slug 一条静态路径。
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AlgorithmDetail from '../../components/AlgorithmDetail.astro';
+
+export async function getStaticPaths() {
+  const demos = await getCollection('demos');
+  return demos
+    .filter((e) => e.data.lang === 'en')
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+---
+
+<BaseLayout title={`${entry.data.name} · Algorithm Demo`} description={entry.data.tagline}>
+  <AlgorithmDetail entry={entry} />
+</BaseLayout>

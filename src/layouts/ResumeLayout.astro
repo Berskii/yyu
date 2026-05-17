@@ -1,0 +1,104 @@
+---
+// 简历页布局:结构化分区 + 醒目下载 PDF 按钮。打印友好(页面本身即可作简历)。
+import BaseLayout from './BaseLayout.astro';
+import { getEntry } from 'astro:content';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+import { withBase } from '../lib/withBase';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const entry = await getEntry('resume', lang);
+if (!entry) throw new Error(`缺少简历内容:src/content/resume/${lang}.md`);
+const r = entry.data;
+---
+
+<BaseLayout title={`${r.fullName} · ${r.title}`} description={r.summary}>
+  <article class="resume">
+    <header class="head">
+      <div>
+        <h1>{r.fullName}</h1>
+        <p class="role">{r.title}</p>
+        {r.location && <p class="loc">{r.location}</p>}
+      </div>
+      {
+        r.pdfUrl && (
+          <a class="btn btn--primary" href={withBase(r.pdfUrl)} download>
+            ↓ {t('resume.download')}
+          </a>
+        )
+      }
+    </header>
+
+    <p class="summary">{r.summary}</p>
+
+    {
+      r.experience.length > 0 && (
+        <section>
+          <h2>{t('resume.experience')}</h2>
+          {r.experience.map((e) => (
+            <div class="exp">
+              <div class="exp-head">
+                <strong>{e.role}</strong> · {e.org}
+                <span class="when">
+                  {e.start} – {e.end}
+                </span>
+              </div>
+              <ul>
+                {e.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )
+    }
+
+    {
+      r.skills.length > 0 && (
+        <section>
+          <h2>{t('resume.skills')}</h2>
+          <ul class="skills">
+            {r.skills.map((s) => (
+              <li>{s}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      r.education.length > 0 && (
+        <section>
+          <h2>{t('resume.education')}</h2>
+          {r.education.map((ed) => (
+            <p class="edu">
+              <strong>{ed.degree}</strong>, {ed.school} · {ed.year}
+            </p>
+          ))}
+        </section>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .resume h1 { margin: 0; font-size: 1.8rem; }
+  .role { margin: 0.2rem 0; color: var(--accent); font-weight: 600; }
+  .loc { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+  .summary { color: var(--text); }
+  section { margin-top: 1.75rem; }
+  h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+  .exp { margin-bottom: 1rem; }
+  .exp-head .when { color: var(--muted); font-size: 0.85rem; margin-left: 0.5rem; }
+  .skills { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .skills li {
+    background: var(--sidebar-bg); border: 1px solid var(--border);
+    padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.85rem;
+  }
+  .edu { margin: 0.4rem 0; }
+  @media print {
+    .btn { display: none; }
+  }
+</style>

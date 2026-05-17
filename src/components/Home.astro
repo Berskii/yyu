@@ -1,0 +1,30 @@
+---
+// 首页主体(被 EN/ZH 首页薄包装复用)。
+import { getEntry } from 'astro:content';
+import { getLangFromUrl, useTranslations, localizePath } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const r = (await getEntry('resume', lang))?.data;
+---
+
+<section class="hero">
+  <h1>{r?.fullName ?? 'Your Name'}</h1>
+  <p class="tagline">{t('site.tagline')}</p>
+  <p class="bio">{r?.summary}</p>
+  <div class="cta">
+    <a class="btn btn--primary" href={localizePath('/algorithms', lang)}>
+      {t('home.viewAlgorithms')}
+    </a>
+    <a class="btn btn--secondary" href={localizePath('/resume', lang)}>
+      {t('home.viewResume')}
+    </a>
+  </div>
+</section>
+
+<style>
+  .hero h1 { font-size: 2.2rem; margin-bottom: 0.25rem; }
+  .tagline { color: var(--accent); font-weight: 600; margin-top: 0; }
+  .bio { color: var(--text); max-width: 60ch; }
+  .cta { display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap; }
+</style>

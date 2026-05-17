@@ -1,0 +1,112 @@
+---
+// 左侧固定边栏:头像/姓名/职衔 → 主导航 → 联系 → 语言切换。
+// 内容来自简历集合 + i18n 字典,不硬编码。窄屏折叠为可展开抽屉(纯 CSS,无框架)。
+import { getEntry } from 'astro:content';
+import { getLangFromUrl, useTranslations, localizePath } from '../i18n/utils';
+import { withBase } from '../lib/withBase';
+import LanguageSwitcher from './LanguageSwitcher.astro';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+
+const resume = await getEntry('resume', lang);
+const name = resume?.data.fullName ?? 'Your Name';
+const email = resume?.data.email;
+const extraLinks = resume?.data.links ?? [];
+
+// 导航项:逻辑路由 → localizePath 自动加 base + 语言前缀
+const navItems = [
+  { key: 'nav.home' as const, route: '/' },
+  { key: 'nav.resume' as const, route: '/resume' },
+  { key: 'nav.algorithms' as const, route: '/algorithms' },
+];
+
+const currentPath = Astro.url.pathname;
+function isActive(route: string): boolean {
+  const target = localizePath(route, lang);
+  if (route === '/') return currentPath === target || currentPath === `${target}/`;
+  return currentPath.startsWith(target);
+}
+---
+
+<aside class="sidebar">
+  <input type="checkbox" id="nav-toggle" class="nav-toggle-cb" hidden />
+  <div class="brand">
+    <div class="avatar" aria-hidden="true">{name.slice(0, 1)}</div>
+    <div>
+      <div class="name">{name}</div>
+      <div class="title">{t('site.tagline')}</div>
+    </div>
+    <label for="nav-toggle" class="hamburger" aria-label="Toggle navigation">≡</label>
+  </div>
+
+  <nav class="nav" aria-label="Primary">
+    {
+      navItems.map((item) => (
+        <a
+          href={localizePath(item.route, lang)}
+          aria-current={isActive(item.route) ? 'page' : undefined}
+          class={isActive(item.route) ? 'active' : ''}
+        >
+          {t(item.key)}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="contact">
+    <div class="contact-label">{t('nav.contact')}</div>
+    {email && <a href={`mailto:${email}`}>{email}</a>}
+    {
+      extraLinks.map((l) => (
+        <a href={withBase(l.url)} target="_blank" rel="noopener">
+          {l.label}
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="lang"><LanguageSwitcher /></div>
+</aside>
+
+<style>
+  .brand { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.75rem; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; flex: 0 0 40px;
+  }
+  .name { font-weight: 700; }
+  .title { font-size: 0.8rem; color: var(--muted); }
+
+  .nav { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 1.75rem; }
+  .nav a {
+    color: var(--text); padding: 0.4rem 0.5rem; border-radius: 6px; font-size: 0.95rem;
+  }
+  .nav a:hover { background: rgba(0, 0, 0, 0.04); text-decoration: none; }
+  .nav a.active { color: var(--accent); font-weight: 600; }
+
+  .contact { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 1.5rem; }
+  .contact-label {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); margin-bottom: 0.2rem;
+  }
+  .contact a { font-size: 0.85rem; }
+
+  /* 汉堡按钮:仅窄屏显示 */
+  .hamburger {
+    display: none; margin-left: auto; cursor: pointer;
+    font-size: 1.5rem; line-height: 1; padding: 0.2rem 0.5rem;
+  }
+
+  @media (max-width: 767px) {
+    .hamburger { display: block; }
+    /* 窄屏默认收起导航/联系/语言;勾选 checkbox 后展开(纯 CSS,JS 关闭也可用键盘操作 label) */
+    .nav, .contact, .lang { display: none; }
+    .nav-toggle-cb:checked ~ .nav,
+    .nav-toggle-cb:checked ~ .contact,
+    .nav-toggle-cb:checked ~ .lang { display: flex; }
+    .brand { margin-bottom: 0; }
+  }
+</style>

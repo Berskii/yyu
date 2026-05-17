@@ -1,0 +1,38 @@
+---
+// 语言切换:跳到“另一种语言下的同一页面”,保持当前路由。
+import { switchLangPath, getLangFromUrl } from '../i18n/utils';
+import { languages, type Lang } from '../i18n/ui';
+
+const current: Lang = getLangFromUrl(Astro.url);
+---
+
+<nav class="lang-switch" aria-label="Language">
+  {
+    (Object.keys(languages) as Lang[]).map((lng) => (
+      <a
+        href={switchLangPath(Astro.url, lng)}
+        aria-current={lng === current ? 'true' : undefined}
+        class={lng === current ? 'active' : ''}
+      >
+        {languages[lng]}
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .lang-switch {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .lang-switch a {
+    color: var(--muted);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+  }
+  .lang-switch a.active {
+    color: var(--accent);
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,19 @@
+---
+// ZH 算法详情(/zh/algorithms/<slug>)—— 薄包装,按 zh 过滤
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import AlgorithmDetail from '../../../components/AlgorithmDetail.astro';
+
+export async function getStaticPaths() {
+  const demos = await getCollection('demos');
+  return demos
+    .filter((e) => e.data.lang === 'zh')
+    .map((entry) => ({ params: { slug: entry.data.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+---
+
+<BaseLayout title={`${entry.data.name} · 算法演示`} description={entry.data.tagline}>
+  <AlgorithmDetail entry={entry} />
+</BaseLayout>
