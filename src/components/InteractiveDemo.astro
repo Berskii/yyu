@@ -1,0 +1,201 @@
+---
+// “上传试用”区:用户上传音频 → (假)处理 → 展示结果。
+// 显示在详情页静态样本下方。AEC 通过 upload.inputs 配置出 ref / mic 两个上传框。
+// 真实算法接入点在 src/lib/mockProcessor.ts(本组件不需改动)。
+import type { CollectionEntry } from 'astro:content';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  entry: CollectionEntry<'demos'>;
+}
+const { entry } = Astro.props;
+const lang: Lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const d = entry.data;
+
+const inputs = d.upload.inputs.map((i) => ({ key: i.key, label: i.label[lang] }));
+// 客户端需要的配置(demoType 决定如何处理与展示;keyword 供 detection 伪造事件)
+const cfg = {
+  demoType: d.demo.demoType,
+  keyword:
+    d.demo.demoType === 'detection-result' ? (d.demo.samples[0]?.keywords[0] ?? '') : '',
+  inputs,
+  i18n: {
+    processing: t('upload.processing'),
+    result: t('upload.result'),
+    needFiles: t('upload.needFiles'),
+    error: t('upload.error'),
+    before: t('demo.before'),
+    after: t('demo.after'),
+    events: t('demo.events'),
+  },
+};
+---
+
+<section class="interactive">
+  <div class="head">
+    <h2>{t('upload.title')}</h2>
+    <span class="badge">{t('upload.mockBadge')}</span>
+  </div>
+
+  <form class="up-form" data-cfg={JSON.stringify(cfg)}>
+    <div class="fields">
+      {
+        inputs.map((i) => (
+          <label class="field">
+            <span>{i.label}</span>
+            <input type="file" name={i.key} accept="audio/*" />
+          </label>
+        ))
+      }
+    </div>
+    <button class="btn btn--primary" type="submit">{t('upload.run')}</button>
+    <p class="msg" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="result" hidden></div>
+</section>
+
+<script>
+  import {
+    processAudioComparison,
+    processDetection,
+    type ProcessResult,
+  } from '../lib/mockProcessor';
+
+  type Cfg = {
+    demoType: 'audio-comparison' | 'detection-result';
+    keyword: string;
+    inputs: { key: string; label: string }[];
+    i18n: Record<string, string>;
+  };
+
+  document.querySelectorAll<HTMLFormElement>('.up-form').forEach((form) => {
+    const cfg: Cfg = JSON.parse(form.dataset.cfg!);
+    const section = form.closest('.interactive')!;
+    const msg = form.querySelector<HTMLParagraphElement>('.msg')!;
+    const result = section.querySelector<HTMLDivElement>('.result')!;
+
+    function pickPrimary(files: Record<string, File>): File | undefined {
+      // 单路:audio;AEC:mic 为待处理的主信号(ref 为参考)
+      return files['mic'] ?? files['audio'] ?? Object.values(files)[0];
+    }
+
+    function escapeHtml(s: string): string {
+      return s.replace(/[&<>"]/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!,
+      );
+    }
+
+    function render(r: ProcessResult) {
+      if (r.kind === 'audio-comparison') {
+        result.innerHTML = `
+          <h3>${cfg.i18n.result}</h3>
+          <div class="track"><span class="tag">${cfg.i18n.before}</span>
+            <audio controls src="${r.inputUrl}"></audio></div>
+          <div class="track"><span class="tag">${cfg.i18n.after}</span>
+            <audio controls src="${r.outputUrl}"></audio></div>`;
+      } else {
+        const items = r.events
+          .map(
+            (e) =>
+              `<li><strong>${e.startSec.toFixed(2)}s</strong> · ${escapeHtml(
+                e.label,
+              )} · ${(e.score * 100).toFixed(0)}%</li>`,
+          )
+          .join('');
+        result.innerHTML = `
+          <h3>${cfg.i18n.result}</h3>
+          <audio controls src="${r.audioUrl}"></audio>
+          <div class="ev-label">${cfg.i18n.events}</div>
+          <ul class="ev">${items}</ul>`;
+      }
+      result.hidden = false;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const files: Record<string, File> = {};
+      cfg.inputs.forEach(({ key }) => {
+        const inp = form.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+        if (inp?.files?.[0]) files[key] = inp.files[0];
+      });
+
+      // 需要的文件齐全:所有配置的输入框都要选(AEC 需 ref + mic)
+      if (Object.keys(files).length < cfg.inputs.length) {
+        msg.textContent = cfg.i18n.needFiles;
+        return;
+      }
+      const primary = pickPrimary(files);
+      if (!primary) {
+        msg.textContent = cfg.i18n.needFiles;
+        return;
+      }
+
+      msg.textContent = cfg.i18n.processing;
+      result.hidden = true;
+      try {
+        const r =
+          cfg.demoType === 'audio-comparison'
+            ? await processAudioComparison(primary)
+            : await processDetection(primary, cfg.keyword);
+        msg.textContent = '';
+        render(r);
+      } catch {
+        msg.textContent = cfg.i18n.error;
+      }
+    });
+  });
+</script>
+
+<style>
+  .interactive {
+    margin-top: 2rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+  }
+  .head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .head h2 { font-size: 1.15rem; margin: 0; }
+  .badge {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    background: var(--sidebar-bg);
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+  }
+  .up-form { margin-top: 1rem; }
+  .fields { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; }
+  .field span { color: var(--muted); }
+  .msg { color: var(--muted); font-size: 0.85rem; min-height: 1.2em; }
+  .result { margin-top: 1.25rem; }
+  .result :global(.track) {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    background: #fff;
+    margin-bottom: 0.75rem;
+  }
+  .result :global(.tag) {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .result :global(audio) { width: 100%; }
+  .result :global(.ev-label) {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0.75rem 0 0.3rem;
+  }
+  .result :global(.ev) { padding-left: 1.1rem; margin: 0; }
+  .result :global(.ev li) { padding: 0.15rem 0; }
+</style>

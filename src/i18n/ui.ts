@@ -26,6 +26,13 @@ export const ui = {
     'demo.noJsHint': 'Enable JavaScript for waveform and interactive timeline; audio still plays without it.',
     'home.viewResume': 'View resume',
     'home.viewAlgorithms': 'Explore algorithms',
+    'upload.title': 'Try it with your own audio',
+    'upload.mockBadge': 'Demo only — no real algorithm wired yet',
+    'upload.run': 'Process',
+    'upload.processing': 'Processing…',
+    'upload.result': 'Result',
+    'upload.needFiles': 'Please choose the required file(s) first.',
+    'upload.error': 'Could not process the audio. Try a WAV or MP3 file.',
   },
   zh: {
     'nav.home': '首页',
@@ -49,6 +56,13 @@ export const ui = {
     'demo.noJsHint': '开启 JavaScript 可看波形与交互时间轴;关闭时音频仍可播放。',
     'home.viewResume': '查看简历',
     'home.viewAlgorithms': '浏览算法',
+    'upload.title': '用你自己的音频试试',
+    'upload.mockBadge': '占位演示 —— 暂未接入真实算法',
+    'upload.run': '开始处理',
+    'upload.processing': '处理中…',
+    'upload.result': '处理结果',
+    'upload.needFiles': '请先选择所需的文件。',
+    'upload.error': '无法处理该音频,请换用 WAV 或 MP3 文件。',
   },
 } as const;
 

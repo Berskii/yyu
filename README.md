@@ -59,7 +59,36 @@ npm run check      # 类型与内容检查(应 0 errors)
 - `category` + `categoryLabel`:列表页按 `category` 自动分组;`categoryLabel` 给中英显示名。新分类直接写,无需登记。
 - `order`:数字,控制排序。
 - `demoMode`:保持 `static`(本期只用静态预渲染;`api`/`wasm` 是未来在线化预留,勿改)。
+- `upload`:详情页“上传试用”区配置(可不写,默认开启、单个音频上传框)。
 - 文件名后缀 `.en.md` / `.zh.md` 决定语言。
+
+### “上传试用”区(用户上传音频 → 处理 → 看结果)
+
+每个算法详情页在静态样本下方有一个“上传试用”区。**目前没有 C 可执行程序、没有后端,所以是浏览器内“假处理”**(去低频+衰减 / 伪造检测事件),仅用于打通并演示整条通路——结果带“占位演示”标记。
+
+配置(`upload` 字段,内容驱动,零代码):
+
+```yaml
+upload:
+  enabled: true            # 不想要上传区就设 false
+  inputs:                  # 上传框列表;不写则默认单个 “音频文件”
+    - key: audio
+      label: { en: "Audio file", zh: "音频文件" }
+```
+
+**AEC 这类双路输入**:配两个上传框区分参考信号与麦克风信号(`mic` 为待处理主信号,`ref` 为参考):
+
+```yaml
+upload:
+  enabled: true
+  inputs:
+    - key: ref
+      label: { en: "Reference signal (ref)", zh: "参考信号 (ref)" }
+    - key: mic
+      label: { en: "Microphone signal (mic)", zh: "麦克风信号 (mic)" }
+```
+
+**接入真实 C 算法时**:只改一个文件 `src/lib/mockProcessor.ts`(顶部注释写了后端 `api` / 浏览器 `wasm` 两种替换方式与接口契约,见 `spec.md` 第 5 节)。展示组件无需改动,因为返回结构与离线样本同构。
 
 ---
 

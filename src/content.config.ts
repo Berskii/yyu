@@ -105,6 +105,23 @@ const demos = defineCollection({
         maxDurationSec: z.number().default(30),
       })
       .default({}),
+    // ---- 在线上传试用(内容驱动,零代码可调每个算法的上传框)----
+    // enabled: 是否在详情页显示“上传试用”区。
+    // inputs:  上传框列表。默认单路 audio;AEC 设为 ref + mic 两路。
+    //   key 仅作标识(audio/ref/mic);label 是中英显示名。
+    upload: z
+      .object({
+        enabled: z.boolean().default(true),
+        inputs: z
+          .array(
+            z.object({
+              key: z.string(),
+              label: z.object({ en: z.string(), zh: z.string() }),
+            }),
+          )
+          .default([{ key: 'audio', label: { en: 'Audio file', zh: '音频文件' } }]),
+      })
+      .default({}),
     // ---- 可辨识联合:决定渲染哪个展示组件 ----
     demo: z.discriminatedUnion('demoType', [audioComparison, detectionResult]),
   }),
