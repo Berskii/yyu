@@ -1,6 +1,6 @@
 # 个人网站(简历 + 音频 AI 算法展示)
 
-中英双语个人站。Astro 静态站,部署到 GitHub Pages:**https://yyu.github.io/yyu/**
+中英双语个人站。Astro 静态站,部署到 GitHub Pages:**https://berskii.github.io/yyu/**
 
 > 这是日常唯一需要看的文档。改内容**不需要懂前端、不需要改代码**,只动 Markdown 和 `public/demos/` 里的文件。
 
@@ -78,16 +78,16 @@ npm run check      # 类型与内容检查(应 0 errors)
 
 ## 5. 部署上线
 
-1. 在 GitHub 用户 `yyu` 下创建仓库,名为 **`yyu`**(决定网址 `https://yyu.github.io/yyu/`;如改仓库名,需同步改 `astro.config.mjs` 的 `base`)。
+1. 仓库:`git@github.com:Berskii/yyu.git`(用户 `Berskii`,仓库 `yyu` → 网址 `https://berskii.github.io/yyu/`;如改仓库名,需同步改 `astro.config.mjs` 的 `base`,改用户名则改 `site`)。
 2. 仓库 Settings → Pages → Source 选 **GitHub Actions**。
 3. 推送到 `main` 分支:
 
    ```bash
-   git remote add origin git@github.com:yyu/yyu.git   # 仅第一次
+   git remote add origin git@github.com:Berskii/yyu.git   # 仅第一次
    git push -u origin main
    ```
 
-4. 推送后自动触发 `.github/workflows/deploy.yml` 构建并部署。在仓库 Actions 页看进度,完成后访问 https://yyu.github.io/yyu/ 。
+4. 推送后自动触发 `.github/workflows/deploy.yml` 构建并部署。在仓库 Actions 页看进度,完成后访问 https://berskii.github.io/yyu/ 。
    也可在 Actions 页手动 “Run workflow” 重新部署。
 
 ---

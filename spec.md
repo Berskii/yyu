@@ -7,7 +7,7 @@
 - 中英双语个人网站:简历(占位内容,后续替换,可下载 PDF)+ 音频 AI 算法效果展示。
 - 算法效果两种形态:音频处理前/后对比(增强、AEC…);检测结果+时间点(命令词、唤醒…)。
 - 本期纯预渲染静态展示(作者本地用 C 程序跑出样本上传);预留 WASM / 后端 API 在线化接缝。
-- 部署 GitHub Pages 项目页:https://yyu.github.io/yyu/ 。
+- 部署 GitHub Pages 项目页:https://berskii.github.io/yyu/ (仓库 git@github.com:Berskii/yyu.git)。
 - 作者不懂前端:内容与代码分离,新增算法零代码,中文注释 + 中文 README。
 - 可扩展:未来新算法只需加 Markdown + 音频文件;新输出形态有受控扩展点。
 
@@ -17,7 +17,7 @@
 - Astro 内置 i18n:默认 en 无前缀,zh 在 /zh/。
 - Content Collections + Zod:resume、demos 两个集合;demos 用 demoType 可辨识联合。
 - wavesurfer.js:仅 client:visible 懒加载,渐进增强,绝不阻塞静态渲染。
-- Node 20;npm;GitHub Actions 部署;site=https://yyu.github.io,base=/yyu。
+- Node 20;npm;GitHub Actions 部署;site=https://berskii.github.io,base=/yyu。
 
 ## 3. 设计准则
 
